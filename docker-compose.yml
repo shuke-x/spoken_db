@@ -1,0 +1,99 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: speakup-api
+    restart: unless-stopped
+    ports:
+      - "3668:3668"       # 宿主 3668 → 容器 3668(NestJS 监听 APP_PORT=3668)
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - speakup-net
+    volumes:
+      - ./uploads:/app/uploads
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: speakup-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-speakup}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-speakup_dev_pwd}
+      POSTGRES_DB: ${DB_DATABASE:-speakup_db}
+    ports:
+      - "5668:5432"       # 宿主 5668 → 容器 5432(避开你本机 5432)
+    volumes:
+      - speakup-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-speakup}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - speakup-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: speakup-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6668:6379"       # 宿主 6668 → 容器 6379(避开你本机 6379)
+    volumes:
+      - speakup-redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - speakup-net
+
+  adminer:
+    image: adminer:latest
+    container_name: speakup-adminer
+    restart: unless-stopped
+    ports:
+      - "8668:8080"       # 顺便把 Adminer 也改一下,避免可能冲突
+    depends_on:
+      - postgres
+    networks:
+      - speakup-net
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: speakup-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-speakup_admin_pwd}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "9668:80"
+    volumes:
+      - speakup-pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - speakup-net
+
+volumes:
+  speakup-pgdata:
+  speakup-redisdata:
+  speakup-pgadmin-data:
+
+networks:
+  speakup-net:
+    driver: bridge
