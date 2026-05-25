@@ -38,6 +38,10 @@ export class User {
   @Column({ length: 64 })
   email: string;
 
+  @Index({ unique: true })
+  @Column({ length: 32, nullable: true })
+  username: string;
+
   @Column({ length: 32, nullable: true })
   nickname: string;
 

@@ -57,14 +57,14 @@ export class AuthService {
     await this.verifyRegisterCode(dto.email, dto.code);
     const password = this.decryptRequestPassword(dto.password, dto.nonce);
     this.assertPlainPassword(password);
-    const user = await this.users.create(dto.email, password, dto.nickname);
+    const user = await this.users.create(dto.email, dto.username, password, dto.nickname);
     return this.issueTokens(user.id, user.email, user.role);
   }
 
   async login(dto: LoginDto) {
     await this.verifyAuthSignature('login', dto);
     const password = this.decryptRequestPassword(dto.password, dto.nonce);
-    const user = await this.users.findByEmailWithPassword(dto.email);
+    const user = await this.users.findByIdentifierWithPassword(dto.identifier);
     if (!user) throw new UnauthorizedException('账号或密码错误');
 
     const ok = await bcrypt.compare(password, user.passwordHash);

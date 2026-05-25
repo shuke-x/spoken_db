@@ -1,7 +1,9 @@
 import { createHash, timingSafeEqual } from 'crypto';
 
 export interface AuthSignaturePayload {
-  email: string;
+  email?: string;
+  identifier?: string;
+  username?: string;
   password: string;
   nickname?: string;
   nonce: string;
@@ -12,8 +14,9 @@ export function createAuthSignature(
   secret: string,
 ): string {
   const raw = [
-    payload.email,
+    payload.email ?? payload.identifier ?? '',
     payload.password,
+    payload.username ?? '',
     payload.nickname ?? '',
     payload.nonce,
     secret,

@@ -33,7 +33,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '邮箱登录' })
+  @ApiOperation({ summary: '邮箱或用户名登录' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }

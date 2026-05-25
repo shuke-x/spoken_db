@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User, EnglishLevel, LearningGoal } from './user.entity';
 
@@ -11,16 +11,25 @@ export class UsersService {
     private readonly userRepo: Repository<User>,
   ) {}
 
-  async create(email: string, password: string, nickname?: string): Promise<User> {
-    const existing = await this.userRepo.findOne({ where: { email } });
-    if (existing) {
+  async create(email: string, username: string, password: string, nickname?: string): Promise<User> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedUsername = username.trim().toLowerCase();
+    const existing = await this.userRepo.findOne({
+      where: [{ email: normalizedEmail }, { username: normalizedUsername }],
+    });
+    if (existing?.email === normalizedEmail) {
       throw new ConflictException('Email 已被注册');
     }
+    if (existing?.username === normalizedUsername) {
+      throw new ConflictException('用户名已被注册');
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     const user = this.userRepo.create({
-      email,
+      email: normalizedEmail,
+      username: normalizedUsername,
       passwordHash,
-      nickname: nickname ?? email.split('@')[0],
+      nickname: nickname?.trim() || normalizedUsername,
     });
     return this.userRepo.save(user);
   }
@@ -31,6 +40,20 @@ export class UsersService {
       .createQueryBuilder('u')
       .addSelect('u.passwordHash')
       .where('u.email = :email', { email })
+      .getOne();
+  }
+
+  async findByIdentifierWithPassword(identifier: string): Promise<User | null> {
+    const normalized = identifier.trim().toLowerCase();
+    return this.userRepo
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .where(
+        new Brackets((qb) => {
+          qb.where('LOWER(u.email) = :identifier', { identifier: normalized })
+            .orWhere('LOWER(u.username) = :identifier', { identifier: normalized });
+        }),
+      )
       .getOne();
   }
 

@@ -14,6 +14,14 @@ export class RegisterDto {
   @IsEmail()
   email: string;
 
+  @ApiProperty({
+    example: 'alice2026',
+    description: '唯一用户名,支持字母、数字、下划线,3-20 位',
+  })
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_]{3,20}$/)
+  username: string;
+
   @ApiProperty({ example: '8dN0lLQCd4bMjAwKmXg_RBuWJc9BMEJY' })
   @IsString()
   @MinLength(16)
@@ -40,7 +48,7 @@ export class RegisterDto {
 
   @ApiProperty({
     example: 'f1d2d2f924e986ac86fdf7b36c94bcdf',
-    description: 'md5(email:encryptedPassword:nickname:nonce:AUTH_SIGNATURE_SECRET)',
+    description: 'md5(email:encryptedPassword:username:nickname:nonce:AUTH_SIGNATURE_SECRET)',
   })
   @IsString()
   @Matches(/^[a-f0-9]{32}$/i)
@@ -54,9 +62,11 @@ export class RegisterCodeDto {
 }
 
 export class LoginDto {
-  @ApiProperty({ example: 'student@speakup.com' })
-  @IsEmail()
-  email: string;
+  @ApiProperty({ example: 'student@speakup.com', description: '邮箱或用户名' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(64)
+  identifier: string;
 
   @ApiProperty({ example: '8dN0lLQCd4bMjAwKmXg_RBuWJc9BMEJY' })
   @IsString()
@@ -73,7 +83,7 @@ export class LoginDto {
 
   @ApiProperty({
     example: 'f1d2d2f924e986ac86fdf7b36c94bcdf',
-    description: 'md5(email:encryptedPassword::nonce:AUTH_SIGNATURE_SECRET)',
+    description: 'md5(identifier:encryptedPassword::nonce:AUTH_SIGNATURE_SECRET)',
   })
   @IsString()
   @Matches(/^[a-f0-9]{32}$/i)
